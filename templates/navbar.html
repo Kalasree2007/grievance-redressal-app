@@ -1,0 +1,25 @@
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="/" class="brand">
+      <span class="brand-icon">⚖️</span>
+      <span class="brand-name">GrievanceDesk</span>
+    </a>
+    <div class="nav-right">
+      {% if session.get('role') == 'user' %}
+        <a href="/user" class="nav-link">🏠 Dashboard</a>
+        <a href="/user/submit" class="nav-link highlight">+ New Complaint</a>
+      {% elif session.get('role') == 'club' %}
+        <a href="/club" class="nav-link">🤝 Community Board</a>
+      {% elif session.get('role') == 'admin' %}
+        <a href="/admin" class="nav-link">🛡️ Admin Panel</a>
+      {% endif %}
+      {% if session.get('username') %}
+      <div class="nav-user">
+        <span class="nav-username">{{ session.get('username', '') }}</span>
+        <span class="nav-role-badge role-{{ session.get('role','') }}">{{ session.get('role','') | capitalize }}</span>
+        <a href="/logout" class="nav-logout">Logout</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</nav>

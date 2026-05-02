@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard – GrievanceDesk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body class="admin-body">
+  {% include 'navbar.html' %}
+  <main class="dash-main">
+
+    <div class="dash-header wrap-header">
+      <div>
+        <p class="dash-label">ADMIN CONTROL PANEL</p>
+        <h1 class="dash-title">Grievance Management</h1>
+      </div>
+      <div class="stats-row">
+        <div class="stat-chip"><span class="sc-num">{{ stats.total }}</span><span class="sc-lbl">Total</span></div>
+        <div class="stat-chip pend"><span class="sc-num">{{ stats.pending }}</span><span class="sc-lbl">Pending</span></div>
+        <div class="stat-chip prog"><span class="sc-num">{{ stats.inprogress }}</span><span class="sc-lbl">In Progress</span></div>
+        <div class="stat-chip res"><span class="sc-num">{{ stats.resolved }}</span><span class="sc-lbl">Resolved</span></div>
+        <div class="stat-chip urg"><span class="sc-num">{{ stats.urgent }}</span><span class="sc-lbl">🚨 Urgent</span></div>
+        <div class="stat-chip usr"><span class="sc-num">{{ stats.users }}</span><span class="sc-lbl">Citizens</span></div>
+        <div class="stat-chip clb"><span class="sc-num">{{ stats.clubs }}</span><span class="sc-lbl">Clubs</span></div>
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+
+    <!-- View Tabs -->
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="showTab('allTab',this)">📋 All Complaints</button>
+      <button class="tab-btn" onclick="showTab('deptTab',this)">🏢 By Department</button>
+      <button class="tab-btn" onclick="showTab('urgentTab',this)">🚨 Urgent Only</button>
+      <button class="tab-btn" onclick="showTab('usersTab',this)">👥 Users</button>
+    </div>
+
+    <!-- ALL COMPLAINTS -->
+    <div id="allTab" class="tab-content">
+      {% if complaints %}
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Title / AI Info</th>
+              <th>Dept</th>
+              <th>By</th>
+              <th>Urgency</th>
+              <th>Status</th>
+              <th>Update</th>
+              <th>Reply</th>
+              <th>Del</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in complaints %}
+            <tr class="{% if c.urgency_final=='urgent' %}urgent-row{% endif %}">
+              <td class="id-cell">{{ c.id }}</td>
+              <td class="title-cell">
+                <span class="cc-category small">{{ c.category }}</span>
+                <strong>{{ c.title }}</strong>
+                {% if c.ai_summary %}<p class="ai-note">🤖 {{ c.ai_summary }}</p>{% endif %}
+                {% if c.location_text %}<p class="ai-note">📍 {{ c.location_text }}</p>{% endif %}
+                {% if c.image_path %}<p class="ai-note"><a href="/static/{{ c.image_path }}" target="_blank">🖼️ View Image</a></p>{% endif %}
+              </td>
+              <td><span class="dept-badge">{{ c.department }}</span></td>
+              <td>{{ c.submitter }}</td>
+              <td>
+                <div class="urgency-stack">
+                  <span class="urg-chip user-urg">👤 {{ c.urgency_user }}</span>
+                  <span class="urg-chip ai-urg {% if c.urgency_ai=='urgent' %}ai-urgent{% endif %}">🤖 {{ c.urgency_ai }}</span>
+                  {% if c.urgency_final=='urgent' %}<span class="urgency-badge urgent">🚨 URGENT</span>{% endif %}
+                </div>
+              </td>
+              <td><span class="status-badge status-{{ c.status | lower | replace(' ','-') }}">{{ c.status }}</span></td>
+              <td>
+                <form method="POST" action="/admin/update_status/{{ c.id }}" class="inline-form">
+                  <select name="status" class="status-select">
+                    <option {% if c.status=='Pending' %}selected{% endif %}>Pending</option>
+                    <option {% if c.status=='In Progress' %}selected{% endif %}>In Progress</option>
+                    <option {% if c.status=='Resolved' %}selected{% endif %}>Resolved</option>
+                  </select>
+                  <button type="submit" class="btn-sm">Save</button>
+                </form>
+              </td>
+              <td>
+                <form method="POST" action="/admin/respond/{{ c.id }}" class="inline-form col">
+                  <input type="text" name="message" placeholder="Reply…" class="mini-input"/>
+                  <button type="submit" class="btn-sm blue">Send</button>
+                </form>
+              </td>
+              <td>
+                <form method="POST" action="/admin/delete/{{ c.id }}" onsubmit="return confirm('Delete?')">
+                  <button type="submit" class="btn-sm red">🗑</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state"><span class="empty-icon">📭</span><h2>No complaints</h2></div>
+      {% endif %}
+    </div>
+
+    <!-- BY DEPARTMENT -->
+    <div id="deptTab" class="tab-content" style="display:none">
+      {% for dept, items in dept_map.items() %}
+      <div class="dept-section">
+        <div class="dept-header">
+          <h3>🏢 {{ dept }}</h3>
+          <span class="dept-count">{{ items|length }} complaint{% if items|length != 1 %}s{% endif %}</span>
+        </div>
+        <div class="complaint-list">
+          {% for c in items %}
+          <div class="complaint-card {% if c.urgency_final=='urgent' %}urgent-card{% endif %}" style="padding:1rem">
+            <div class="cc-top">
+              <div>
+                {% if c.urgency_final=='urgent' %}<span class="urgency-badge urgent">🚨 URGENT</span>{% endif %}
+                <span class="cc-category">{{ c.category }}</span>
+                <h4 class="cc-title" style="font-size:1rem">{{ c.title }}</h4>
+                <p class="cc-desc">{{ c.description[:100] }}{% if c.description|length > 100 %}…{% endif %}</p>
+                <p class="cc-meta">By {{ c.submitter }}</p>
+              </div>
+              <div style="text-align:right">
+                <span class="status-badge status-{{ c.status | lower | replace(' ','-') }}">{{ c.status }}</span>
+                <br><br>
+                <form method="POST" action="/admin/update_status/{{ c.id }}" class="inline-form">
+                  <select name="status" class="status-select"><option {% if c.status=='Pending' %}selected{% endif %}>Pending</option><option {% if c.status=='In Progress' %}selected{% endif %}>In Progress</option><option {% if c.status=='Resolved' %}selected{% endif %}>Resolved</option></select>
+                  <button type="submit" class="btn-sm">Save</button>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- URGENT ONLY -->
+    <div id="urgentTab" class="tab-content" style="display:none">
+      {% set urgent_list = complaints | selectattr('urgency_final','equalto','urgent') | list %}
+      {% if urgent_list %}
+      <div class="complaint-list">
+        {% for c in urgent_list %}
+        <div class="complaint-card urgent-card">
+          <div class="urgency-alert" style="margin-bottom:.5rem">🚨 AI confirmed URGENT</div>
+          <div class="cc-top">
+            <div>
+              <span class="cc-category">{{ c.category }}</span>
+              <h3 class="cc-title">{{ c.title }}</h3>
+              <p class="cc-desc">{{ c.description[:150] }}{% if c.description|length > 150 %}…{% endif %}</p>
+              <p class="cc-meta">🏢 {{ c.department }} · By {{ c.submitter }}</p>
+              {% if c.ai_summary %}<div class="ai-box"><span>🤖</span> {{ c.ai_summary }}</div>{% endif %}
+            </div>
+            <div style="text-align:right">
+              <span class="status-badge status-{{ c.status | lower | replace(' ','-') }}">{{ c.status }}</span>
+              <br><br>
+              <form method="POST" action="/admin/update_status/{{ c.id }}" class="inline-form">
+                <select name="status" class="status-select"><option {% if c.status=='Pending' %}selected{% endif %}>Pending</option><option {% if c.status=='In Progress' %}selected{% endif %}>In Progress</option><option {% if c.status=='Resolved' %}selected{% endif %}>Resolved</option></select>
+                <button type="submit" class="btn-sm">Save</button>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state"><span class="empty-icon">✅</span><h2>No urgent complaints</h2><p>Great news!</p></div>
+      {% endif %}
+    </div>
+
+    <!-- USERS -->
+    <div id="usersTab" class="tab-content" style="display:none">
+      <h2 class="section-heading">Registered Users</h2>
+      <div class="users-grid">
+        {% for u in users %}
+        <div class="user-chip role-{{ u.role }}">
+          <span class="uc-icon">{% if u.role=='club' %}🤝{% else %}👤{% endif %}</span>
+          <div>
+            <strong>{{ u.username }}</strong>
+            {% if u.full_name %}<p style="font-size:.8rem;color:var(--ink-light)">{{ u.full_name }}</p>{% endif %}
+            {% if u.club_name %}<p style="font-size:.8rem;color:var(--ink-light)">{{ u.club_name }}</p>{% endif %}
+            <span class="uc-role">{{ u.role | capitalize }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    function showTab(id, btn) {
+      document.querySelectorAll('.tab-content').forEach(t => t.style.display='none');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).style.display='block';
+      btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>

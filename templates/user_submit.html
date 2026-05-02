@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Submit Complaint – GrievanceDesk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  {% include 'navbar.html' %}
+  <main class="dash-main narrow">
+    <a href="/user" class="back-link">← Back to Dashboard</a>
+    <p class="dash-label" style="margin-top:1.5rem">NEW COMPLAINT</p>
+    <h1 class="dash-title">Tell Us What Happened</h1>
+    <p style="color:var(--ink-light);margin-bottom:1.5rem">🤖 AI will automatically categorise, assign to the right department, and verify urgency.</p>
+    <div class="voice-hint-bar">
+      🎙️ <strong>Voice Recognition Available</strong> — tap the 🎤 button next to any field to speak your answer.
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+
+    <div class="form-card">
+      <form method="POST" action="/user/submit" enctype="multipart/form-data" id="complaintForm">
+
+        <!-- TITLE -->
+        <div class="field">
+          <label>Complaint Title <span class="req">*</span></label>
+          <div class="input-voice-row">
+            <input type="text" name="title" id="title" placeholder="e.g. Broken streetlight on Park Road" required maxlength="200"/>
+            <button type="button" class="voice-btn" onclick="startVoice('title')" title="Speak">🎤</button>
+          </div>
+          <span id="title-status" class="voice-status"></span>
+        </div>
+
+        <!-- DESCRIPTION -->
+        <div class="field">
+          <label>Description <span class="req">*</span></label>
+          <div class="input-voice-row align-top">
+            <textarea name="description" id="description" rows="5" placeholder="Describe the issue in detail — what, where, when…" required></textarea>
+            <button type="button" class="voice-btn" onclick="startVoice('description')" title="Speak">🎤</button>
+          </div>
+          <span id="description-status" class="voice-status"></span>
+        </div>
+
+        <!-- LOCATION -->
+        <div class="field">
+          <label>Location</label>
+          <div class="input-voice-row">
+            <input type="text" name="location_text" id="location_text" placeholder="Area / Street / Landmark"/>
+            <button type="button" class="voice-btn" onclick="startVoice('location_text')" title="Speak">🎤</button>
+            <button type="button" class="gps-btn" onclick="getGPS()" title="Use GPS">📍</button>
+          </div>
+          <input type="hidden" name="latitude" id="latitude"/>
+          <input type="hidden" name="longitude" id="longitude"/>
+          <span id="gps-status" class="voice-status"></span>
+        </div>
+
+        <!-- URGENCY -->
+        <div class="field">
+          <label>Urgency Level</label>
+          <div class="urgency-selector">
+            <label class="urgency-opt">
+              <input type="radio" name="urgency" value="urgent"/>
+              <div class="urgency-tile urgent-tile">
+                <span>🚨</span>
+                <strong>Urgent</strong>
+                <small>Immediate action needed</small>
+              </div>
+            </label>
+            <label class="urgency-opt">
+              <input type="radio" name="urgency" value="not_urgent" checked/>
+              <div class="urgency-tile">
+                <span>📋</span>
+                <strong>Not Urgent</strong>
+                <small>Can be addressed routinely</small>
+              </div>
+            </label>
+          </div>
+          <p class="field-note">🤖 AI will cross-verify your urgency choice independently.</p>
+        </div>
+
+        <!-- IMAGE -->
+        <div class="field">
+          <label>Photo of the Issue</label>
+          <div class="image-upload-area" onclick="document.getElementById('imageInput').click()">
+            <span id="imgPreviewLabel">📷 Click to upload image (optional)</span>
+            <img id="imgPreview" style="display:none;max-height:200px;border-radius:8px;margin-top:.5rem"/>
+          </div>
+          <input type="file" name="image" id="imageInput" accept="image/*" style="display:none" onchange="previewImage(this)"/>
+        </div>
+
+        <button type="submit" class="btn-primary full" id="submitBtn">
+          Submit Complaint →
+        </button>
+        <p class="field-note" style="text-align:center;margin-top:.5rem">
+          🤖 AI analysis runs automatically on submission (may take a few seconds)
+        </p>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    // ── Image preview ──────────────────────────────
+    function previewImage(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = document.getElementById('imgPreview');
+        img.src = e.target.result;
+        img.style.display = 'block';
+        document.getElementById('imgPreviewLabel').textContent = '✅ ' + file.name;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ── GPS ────────────────────────────────────────
+    function getGPS() {
+      const status = document.getElementById('gps-status');
+      status.textContent = '📡 Getting location…';
+      navigator.geolocation.getCurrentPosition(pos => {
+        const {latitude: lat, longitude: lng} = pos.coords;
+        document.getElementById('latitude').value = lat;
+        document.getElementById('longitude').value = lng;
+        const locField = document.getElementById('location_text');
+        if (!locField.value) locField.value = `Lat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)}`;
+        status.textContent = `✅ GPS captured: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+        status.style.color = 'var(--green)';
+      }, err => {
+        status.textContent = '❌ Could not get location. Please type manually.';
+        status.style.color = '#e74c3c';
+      });
+    }
+
+    // ── Voice Recognition ──────────────────────────
+    let recognition = null;
+    function startVoice(fieldId) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) { alert('Voice recognition is not supported in your browser. Please use Chrome.'); return; }
+      const statusEl = document.getElementById(fieldId + '-status');
+      if (recognition) { recognition.stop(); recognition = null; return; }
+      recognition = new SpeechRec();
+      recognition.lang = 'en-IN';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      statusEl.textContent = '🎤 Listening… (speak now)';
+      statusEl.style.color = '#e74c3c';
+      recognition.onresult = e => {
+        const transcript = Array.from(e.results).map(r => r[0].transcript).join('');
+        const field = document.getElementById(fieldId);
+        field.value = transcript;
+        if (e.results[0].isFinal) {
+          statusEl.textContent = '✅ Voice captured!';
+          statusEl.style.color = 'var(--green)';
+          recognition = null;
+        }
+      };
+      recognition.onerror = () => {
+        statusEl.textContent = '❌ Voice error. Try again.';
+        recognition = null;
+      };
+      recognition.onend = () => {
+        if (statusEl.textContent.startsWith('🎤')) statusEl.textContent = '';
+        recognition = null;
+      };
+      recognition.start();
+    }
+
+    // ── Submit loader ──────────────────────────────
+    document.getElementById('complaintForm').addEventListener('submit', () => {
+      const btn = document.getElementById('submitBtn');
+      btn.textContent = '🤖 AI is analysing your complaint…';
+      btn.disabled = true;
+    });
+  </script>
+</body>
+</html>

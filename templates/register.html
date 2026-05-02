@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register – GrievanceDesk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body class="auth-body">
+  <div class="auth-box wide">
+    <a href="/" class="back-link">← Back</a>
+    <div class="auth-logo">⚖️ <span>GrievanceDesk</span></div>
+    <h2 class="auth-heading">Create Account</h2>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="/register" class="auth-form" id="regForm">
+      <!-- Role Selector -->
+      <div class="field">
+        <label>Register As</label>
+        <div class="role-selector">
+          <label class="role-opt">
+            <input type="radio" name="role" value="user" checked onchange="toggleRole(this.value)"/>
+            <div class="role-tile"><span>👤</span><strong>Citizen</strong><small>Submit &amp; track complaints</small></div>
+          </label>
+          <label class="role-opt">
+            <input type="radio" name="role" value="club" onchange="toggleRole(this.value)"/>
+            <div class="role-tile"><span>🤝</span><strong>Club / NGO</strong><small>Assist communities</small></div>
+          </label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Username</label>
+        <input type="text" name="username" placeholder="Choose a username" required autofocus/>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Create a password" required/>
+      </div>
+      <div class="field">
+        <label>Full Name</label>
+        <input type="text" name="full_name" placeholder="Your full name"/>
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" name="email" placeholder="your@email.com"/>
+      </div>
+      <div class="field">
+        <label>Phone</label>
+        <input type="tel" name="phone" placeholder="+91 00000 00000"/>
+      </div>
+
+      <!-- Club-only fields -->
+      <div id="clubFields" style="display:none">
+        <div class="field">
+          <label>Club / NGO Name</label>
+          <input type="text" name="club_name" placeholder="Name of your organisation"/>
+        </div>
+        <div class="field">
+          <label>About the Club</label>
+          <textarea name="club_desc" rows="3" placeholder="Brief description of your club's work…"></textarea>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary full">Create Account</button>
+    </form>
+    <p class="switch-link">Already have an account? <a href="/login">Sign In</a></p>
+  </div>
+  <script>
+    function toggleRole(role) {
+      document.getElementById('clubFields').style.display = role === 'club' ? 'block' : 'none';
+    }
+  </script>
+</body>
+</html>

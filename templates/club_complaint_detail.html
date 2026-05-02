@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Complaint – GrievanceDesk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  {% include 'navbar.html' %}
+  <main class="dash-main narrow">
+    <a href="/club" class="back-link">← Back</a>
+
+    <div class="detail-card" style="margin-top:1.5rem">
+      {% if complaint.urgency_final == 'urgent' %}
+      <div class="urgency-alert">🚨 This complaint is marked URGENT by AI</div>
+      {% endif %}
+      <div class="detail-top">
+        <div>
+          <span class="cc-category">{{ complaint.category }}</span>
+          <h2 class="detail-title">{{ complaint.title }}</h2>
+          <p class="detail-date">By <strong>{{ complaint.submitter }}</strong> · {{ complaint.created_at }}</p>
+          <p class="cc-meta">🏢 {{ complaint.department }}</p>
+          {% if complaint.location_text %}<p class="cc-meta">📍 {{ complaint.location_text }}</p>{% endif %}
+          {% if complaint.ai_summary %}<div class="ai-box"><span>🤖</span> <em>{{ complaint.ai_summary }}</em></div>{% endif %}
+        </div>
+        <span class="status-badge status-{{ complaint.status | lower | replace(' ','-') }}">{{ complaint.status }}</span>
+      </div>
+      <p class="detail-desc">{{ complaint.description }}</p>
+      {% if complaint.image_path %}
+      <img src="/static/{{ complaint.image_path }}" alt="Issue photo" style="max-width:100%;border-radius:10px;margin-top:1rem"/>
+      {% endif %}
+    </div>
+
+    <!-- TABS: Respond / Volunteer -->
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="showTab('respondTab',this)">💬 Suggest / Respond</button>
+      <button class="tab-btn" onclick="showTab('volunteerTab',this)">🙋 Volunteer</button>
+      <button class="tab-btn" onclick="showTab('volunteersListTab',this)">👥 Volunteers ({{ volunteers|length }})</button>
+    </div>
+
+    <div id="respondTab" class="tab-content">
+      {% if responses %}
+        {% for r in responses %}
+        <div class="response-card role-{{ r.role }}">
+          <div class="resp-meta">
+            <strong>{{ r.username }}</strong>
+            <span class="resp-role">{{ r.role | capitalize }}</span>
+            <span class="resp-time">{{ r.created_at }}</span>
+          </div>
+          <p class="resp-msg">{{ r.message }}</p>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="no-resp" style="margin-bottom:1rem">No responses yet. Be the first!</p>
+      {% endif %}
+      <div class="form-card">
+        <h4 style="margin-bottom:1rem">Post a Suggestion / Response</h4>
+        <form method="POST" action="/club/respond/{{ complaint.id }}">
+          <div class="field">
+            <textarea name="message" rows="4" placeholder="Share resources, guidance, or offer assistance…" required></textarea>
+          </div>
+          <button type="submit" class="btn-primary full">Post Response →</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="volunteerTab" class="tab-content" style="display:none">
+      <div class="form-card">
+        <h4 style="margin-bottom:1rem">🙋 Register as Volunteer</h4>
+        <form method="POST" action="/club/volunteer/{{ complaint.id }}">
+          <div class="field">
+            <label>Contact Person Name</label>
+            <input type="text" name="vol_name" placeholder="Name of volunteer / coordinator" required/>
+          </div>
+          <div class="field">
+            <label>Contact (Phone / Email)</label>
+            <input type="text" name="vol_contact" placeholder="Phone or email" required/>
+          </div>
+          <div class="field">
+            <label>How can you help?</label>
+            <textarea name="vol_message" rows="3" placeholder="Describe the kind of help you can offer…"></textarea>
+          </div>
+          <button type="submit" class="btn-primary full">Submit Volunteer Details →</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="volunteersListTab" class="tab-content" style="display:none">
+      {% if volunteers %}
+        {% for v in volunteers %}
+        <div class="response-card role-club">
+          <div class="resp-meta">
+            <strong>{{ v.name or 'Volunteer' }}</strong>
+            <span class="resp-role">Club</span>
+            <span class="resp-time">{{ v.created_at }}</span>
+          </div>
+          <p class="resp-msg">📞 {{ v.contact }}</p>
+          {% if v.message %}<p class="resp-msg">{{ v.message }}</p>{% endif %}
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="no-resp">No volunteers yet.</p>
+      {% endif %}
+    </div>
+  </main>
+
+  <script>
+    function showTab(id, btn) {
+      document.querySelectorAll('.tab-content').forEach(t => t.style.display='none');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).style.display='block';
+      btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>

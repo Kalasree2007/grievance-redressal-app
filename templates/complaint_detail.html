@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Complaint – GrievanceDesk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  {% include 'navbar.html' %}
+  <main class="dash-main narrow">
+    <a href="/user" class="back-link">← Back to Dashboard</a>
+
+    <div class="detail-card" style="margin-top:1.5rem">
+      {% if complaint.urgency_final == 'urgent' %}
+      <div class="urgency-alert">🚨 This complaint is marked URGENT</div>
+      {% endif %}
+      <div class="detail-top">
+        <div>
+          <span class="cc-category">{{ complaint.category }}</span>
+          <h2 class="detail-title">{{ complaint.title }}</h2>
+          <p class="detail-date">Submitted on {{ complaint.created_at }}</p>
+          <p class="cc-meta">🏢 Department: <strong>{{ complaint.department }}</strong></p>
+          {% if complaint.location_text %}
+          <p class="cc-meta">📍 {{ complaint.location_text }}</p>
+          {% endif %}
+          {% if complaint.ai_summary %}
+          <div class="ai-box"><span>🤖</span> <em>{{ complaint.ai_summary }}</em></div>
+          {% endif %}
+        </div>
+        <span class="status-badge status-{{ complaint.status | lower | replace(' ','-') }}">{{ complaint.status }}</span>
+      </div>
+      <p class="detail-desc">{{ complaint.description }}</p>
+      {% if complaint.image_path %}
+      <div style="margin-top:1rem">
+        <img src="/static/{{ complaint.image_path }}" alt="Complaint image" style="max-width:100%;border-radius:10px"/>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="responses-section">
+      <h3 class="resp-heading">Responses <span class="resp-count">{{ responses|length }}</span></h3>
+      {% if responses %}
+        {% for r in responses %}
+        <div class="response-card role-{{ r.role }}">
+          <div class="resp-meta">
+            <strong>{{ r.username }}</strong>
+            <span class="resp-role">{{ r.role | capitalize }}</span>
+            <span class="resp-time">{{ r.created_at }}</span>
+          </div>
+          <p class="resp-msg">{{ r.message }}</p>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="no-resp">No responses yet. We'll update you soon.</p>
+      {% endif %}
+    </div>
+  </main>
+</body>
+</html>

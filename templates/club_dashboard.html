@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Club Dashboard – GrievanceDesk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  {% include 'navbar.html' %}
+  <main class="dash-main">
+    <div class="dash-header">
+      <div>
+        <p class="dash-label">CLUB / NGO PORTAL</p>
+        <h1 class="dash-title">Community Board</h1>
+      </div>
+      <button class="btn-primary" onclick="toggleModal('postModal')">+ Create Post</button>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+
+    <!-- Tabs -->
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="showTab('complaintsTab',this)">📋 All Complaints</button>
+      <button class="tab-btn" onclick="showTab('postsTab',this)">📣 Club Posts</button>
+    </div>
+
+    <!-- COMPLAINTS -->
+    <div id="complaintsTab" class="tab-content">
+      {% if complaints %}
+      <div class="complaint-list">
+        {% for c in complaints %}
+        <div class="complaint-card {% if c.urgency_final=='urgent' %}urgent-card{% endif %}">
+          <div class="cc-top">
+            <div>
+              {% if c.urgency_final=='urgent' %}<span class="urgency-badge urgent">🚨 URGENT</span>{% endif %}
+              <span class="cc-category">{{ c.category }}</span>
+              <h3 class="cc-title">{{ c.title }}</h3>
+              <p class="cc-desc">{{ c.description[:140] }}{% if c.description|length > 140 %}…{% endif %}</p>
+              <p class="cc-meta">🏢 {{ c.department }} &nbsp;·&nbsp; By <strong>{{ c.submitter }}</strong></p>
+              {% if c.location_text %}<p class="cc-meta">📍 {{ c.location_text }}</p>{% endif %}
+              {% if c.ai_summary %}<div class="ai-box"><span>🤖</span> {{ c.ai_summary }}</div>{% endif %}
+            </div>
+            <span class="status-badge status-{{ c.status | lower | replace(' ','-') }}">{{ c.status }}</span>
+          </div>
+          <div class="cc-footer">
+            <span class="cc-date">{{ c.created_at }}</span>
+            <a href="/club/complaint/{{ c.id }}" class="cc-link">Respond / Volunteer →</a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state"><span class="empty-icon">📭</span><h2>No complaints yet</h2></div>
+      {% endif %}
+    </div>
+
+    <!-- CLUB POSTS -->
+    <div id="postsTab" class="tab-content" style="display:none">
+      {% if posts %}
+      <div class="complaint-list">
+        {% for p in posts %}
+        <div class="complaint-card feed-card">
+          <div class="cc-top">
+            <div>
+              <span class="cc-category">{% if p.post_type=='video' %}🎥 Inspiring Video{% elif p.post_type=='issue' %}⚠️ Help Needed{% else %}📢 Announcement{% endif %}</span>
+              <h3 class="cc-title">{{ p.title }}</h3>
+              {% if p.content %}<p class="cc-desc">{{ p.content }}</p>{% endif %}
+              {% if p.video_url %}
+              <div class="video-embed">
+                <iframe src="{{ p.video_url }}" allowfullscreen></iframe>
+              </div>
+              {% endif %}
+              <p class="cc-meta">By {{ p.club_name or 'Club' }}</p>
+            </div>
+          </div>
+          <div class="cc-footer"><span class="cc-date">{{ p.created_at }}</span></div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state"><span class="empty-icon">📣</span><h2>No posts yet</h2><p>Share inspiring content or seek help!</p></div>
+      {% endif %}
+    </div>
+  </main>
+
+  <!-- POST MODAL -->
+  <div id="postModal" class="modal" style="display:none">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Create Post</h3>
+        <button onclick="toggleModal('postModal')" class="modal-close">×</button>
+      </div>
+      <form method="POST" action="/club/post" class="auth-form">
+        <div class="field">
+          <label>Post Type</label>
+          <div class="role-selector">
+            <label class="role-opt"><input type="radio" name="post_type" value="announcement" checked/><div class="role-tile"><span>📢</span><strong>Announcement</strong></div></label>
+            <label class="role-opt"><input type="radio" name="post_type" value="issue"/><div class="role-tile"><span>⚠️</span><strong>Seek Help</strong></div></label>
+            <label class="role-opt"><input type="radio" name="post_type" value="video"/><div class="role-tile"><span>🎥</span><strong>Inspiring Video</strong></div></label>
+          </div>
+        </div>
+        <div class="field">
+          <label>Title</label>
+          <input type="text" name="post_title" placeholder="Post title" required/>
+        </div>
+        <div class="field">
+          <label>Content</label>
+          <textarea name="post_content" rows="4" placeholder="Describe your post…"></textarea>
+        </div>
+        <div class="field">
+          <label>Video URL (YouTube embed, optional)</label>
+          <input type="url" name="video_url" placeholder="https://www.youtube.com/embed/..."/>
+        </div>
+        <button type="submit" class="btn-primary full">Publish Post</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function showTab(id, btn) {
+      document.querySelectorAll('.tab-content').forEach(t => t.style.display='none');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).style.display='block';
+      btn.classList.add('active');
+    }
+    function toggleModal(id) {
+      const m = document.getElementById(id);
+      m.style.display = m.style.display==='none' ? 'flex' : 'none';
+    }
+  </script>
+</body>
+</html>

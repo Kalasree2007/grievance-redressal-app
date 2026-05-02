@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard – GrievanceDesk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  {% include 'navbar.html' %}
+  <main class="dash-main">
+    <div class="dash-header">
+      <div>
+        <p class="dash-label">CITIZEN PORTAL</p>
+        <h1 class="dash-title">Welcome, {{ session.username }}</h1>
+      </div>
+      <a href="/user/submit" class="btn-primary">+ New Complaint</a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+
+    <!-- Tabs -->
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="showTab('myComplaints',this)">📋 My Complaints</button>
+      <button class="tab-btn" onclick="showTab('nearbyTab',this)">📍 Near My Area</button>
+      <button class="tab-btn" onclick="showTab('feedTab',this)">📣 Club Feed</button>
+    </div>
+
+    <!-- MY COMPLAINTS -->
+    <div id="myComplaints" class="tab-content">
+      {% if my_complaints %}
+      <div class="complaint-list">
+        {% for c in my_complaints %}
+        <div class="complaint-card {% if c.urgency_final=='urgent' %}urgent-card{% endif %}">
+          <div class="cc-top">
+            <div>
+              {% if c.urgency_final=='urgent' %}<span class="urgency-badge urgent">🚨 URGENT</span>{% endif %}
+              <span class="cc-category">{{ c.category }}</span>
+              <h3 class="cc-title">{{ c.title }}</h3>
+              <p class="cc-desc">{{ c.description[:120] }}{% if c.description|length > 120 %}…{% endif %}</p>
+              <p class="cc-meta">🏢 {{ c.department }}</p>
+            </div>
+            <span class="status-badge status-{{ c.status | lower | replace(' ','-') }}">{{ c.status }}</span>
+          </div>
+          <div class="cc-footer">
+            <span class="cc-date">{{ c.created_at }}</span>
+            <a href="/user/complaint/{{ c.id }}" class="cc-link">View Details →</a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <span class="empty-icon">📭</span>
+        <h2>No complaints yet</h2>
+        <p>Submit your first complaint using the button above.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- NEARBY -->
+    <div id="nearbyTab" class="tab-content" style="display:none">
+      <div class="nearby-controls">
+        <button class="btn-outline" onclick="loadNearby()">📍 Find Complaints Near Me</button>
+        <span id="nearbyStatus" style="margin-left:1rem;color:var(--ink-light);font-size:.9rem"></span>
+      </div>
+      <div id="nearbyList" class="complaint-list" style="margin-top:1rem">
+        {% for c in nearby %}
+        <div class="complaint-card">
+          <div class="cc-top">
+            <div>
+              <span class="cc-category">{{ c.category }}</span>
+              <h3 class="cc-title">{{ c.title }}</h3>
+              <p class="cc-meta">📍 {{ c.location_text or 'Location recorded' }} &nbsp;·&nbsp; By {{ c.submitter }}</p>
+            </div>
+            <span class="status-badge status-{{ c.status | lower | replace(' ','-') }}">{{ c.status }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- CLUB FEED -->
+    <div id="feedTab" class="tab-content" style="display:none">
+      {% if club_feed %}
+      <div class="complaint-list">
+        {% for p in club_feed %}
+        <div class="complaint-card feed-card">
+          <div class="cc-top">
+            <div>
+              <span class="cc-category">{% if p.post_type=='video' %}🎥 Video{% elif p.post_type=='issue' %}⚠️ Issue{% else %}📢 Post{% endif %}</span>
+              <h3 class="cc-title">{{ p.title }}</h3>
+              {% if p.content %}<p class="cc-desc">{{ p.content[:200] }}</p>{% endif %}
+              {% if p.video_url %}
+              <div class="video-embed">
+                <iframe src="{{ p.video_url }}" allowfullscreen></iframe>
+              </div>
+              {% endif %}
+              <p class="cc-meta">By {{ p.club_name or p.club_username }}</p>
+            </div>
+          </div>
+          <div class="cc-footer"><span class="cc-date">{{ p.created_at }}</span></div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state"><span class="empty-icon">📣</span><h2>No club posts yet</h2></div>
+      {% endif %}
+    </div>
+  </main>
+
+  <script>
+    function showTab(id, btn) {
+      document.querySelectorAll('.tab-content').forEach(t => t.style.display='none');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).style.display='block';
+      btn.classList.add('active');
+    }
+    function loadNearby() {
+      document.getElementById('nearbyStatus').textContent = 'Getting your location…';
+      navigator.geolocation.getCurrentPosition(pos => {
+        const {latitude: lat, longitude: lng} = pos.coords;
+        fetch(`/api/nearby?lat=${lat}&lng=${lng}`)
+          .then(r => r.json())
+          .then(data => {
+            const list = document.getElementById('nearbyList');
+            if (!data.length) { list.innerHTML='<p style="color:var(--ink-light)">No complaints found near your location.</p>'; return; }
+            list.innerHTML = data.map(c => `
+              <div class="complaint-card ${c.urgency_final==='urgent'?'urgent-card':''}">
+                <div class="cc-top">
+                  <div>
+                    <span class="cc-category">${c.category}</span>
+                    <h3 class="cc-title">${c.title}</h3>
+                    <p class="cc-meta">📍 ${c.location_text||'Location available'}</p>
+                  </div>
+                  <span class="status-badge status-${c.status.toLowerCase().replace(' ','-')}">${c.status}</span>
+                </div>
+              </div>`).join('');
+            document.getElementById('nearbyStatus').textContent = `${data.length} complaint(s) found nearby.`;
+          });
+      }, () => {
+        document.getElementById('nearbyStatus').textContent = 'Location access denied.';
+      });
+    }
+  </script>
+</body>
+</html>

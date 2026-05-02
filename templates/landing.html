@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GrievanceDesk – Your Voice Matters</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="landing-body">
+  <div class="landing-grid">
+    <div class="landing-left">
+      <div class="brand">
+        <span class="brand-icon">⚖️</span>
+        <span class="brand-name">GrievanceDesk</span>
+      </div>
+      <div class="landing-hero">
+        <h1 class="landing-title">Your Voice<br><em>Deserves to<br>Be Heard.</em></h1>
+        <p class="landing-sub">A smart platform connecting citizens, volunteering clubs, and administrators to resolve community grievances — transparently and efficiently.</p>
+      </div>
+      <div class="role-cards">
+        <div class="role-card">
+          <span class="rc-icon">👤</span>
+          <div><strong>Citizens</strong><p>Submit complaints with GPS, images & voice</p></div>
+        </div>
+        <div class="role-card">
+          <span class="rc-icon">🤝</span>
+          <div><strong>Clubs & NGOs</strong><p>Volunteer, respond & inspire communities</p></div>
+        </div>
+        <div class="role-card">
+          <span class="rc-icon">🛡️</span>
+          <div><strong>Admins</strong><p>AI-sorted complaints by department</p></div>
+        </div>
+      </div>
+      <div class="ai-badge">
+        <span>🤖</span>
+        <span>Powered by Claude AI – auto-categorises & verifies urgency</span>
+      </div>
+    </div>
+    <div class="landing-right">
+      <div class="auth-panel">
+        <h2 class="auth-title">Get Started</h2>
+        <p class="auth-sub">Sign in or create an account to begin.</p>
+        <a href="/login" class="btn-primary">Sign In</a>
+        <a href="/register" class="btn-outline">Create Account</a>
+        <p class="auth-hint">Demo admin: <code>admin / admin123</code></p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
