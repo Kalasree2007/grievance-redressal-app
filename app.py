@@ -19,12 +19,12 @@ app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024   # 16 MB
 
 DB_CONFIG = {
-    'host':     'localhost',
-    'user':     'root',
-    'password': 'root',     # ← change to your MySQL password
-    'database': 'grievancedesk'
+    'host': os.getenv("MYSQLHOST"),
+    'user': os.getenv("MYSQLUSER"),
+    'password': os.getenv("MYSQLPASSWORD"),
+    'database': os.getenv("MYSQLDATABASE"),
+    'port': int(os.getenv("MYSQLPORT"))
 }
-
 # ── Groq AI client ────────────────────────────
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
@@ -685,10 +685,13 @@ def api_nearby():
 # ──────────────────────────────────────────────
 # RUN
 # ──────────────────────────────────────────────
-if __name__ == '__main__':
-    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+try:
     init_db()
-    print("✅  DB ready")
-    print("🔑  admin / admin123")
-    print("🚀  http://127.0.0.1:5000")
-    app.run(debug=True)
+    print("✅ Database initialized")
+except Exception as e:
+    print("DB Error:", e)
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5000)
